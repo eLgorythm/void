@@ -1,5 +1,7 @@
 package labs.voidapp.oxfnd
 
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -10,6 +12,9 @@ import labs.voidapp.oxfnd.feature.downloader.DownloaderIntent
 import labs.voidapp.oxfnd.presentation.HomeScreen
 
 class MainActivity : ComponentActivity() {
+
+    private var clipboardListener: ClipboardManager.OnPrimaryClipChangedListener? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -17,6 +22,7 @@ class MainActivity : ComponentActivity() {
         val appModule = (application as VoidApplication).appModule
 
         handleIncomingIntent(intent, appModule)
+        setupClipboardObserver(appModule)
 
         setContent {
             VOIDTheme {
@@ -27,6 +33,46 @@ class MainActivity : ComponentActivity() {
                     settingsViewModel = appModule.settingsViewModel
                 )
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val appModule = (application as VoidApplication).appModule
+        checkClipboardForMediaUrl(appModule)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboardListener?.let { clipboard?.removePrimaryClipChangedListener(it) }
+    }
+
+    private fun setupClipboardObserver(appModule: labs.voidapp.oxfnd.di.AppModule) {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+        clipboardListener = ClipboardManager.OnPrimaryClipChangedListener {
+            checkClipboardForMediaUrl(appModule)
+        }
+        clipboard?.addPrimaryClipChangedListener(clipboardListener)
+    }
+
+    private fun checkClipboardForMediaUrl(appModule: labs.voidapp.oxfnd.di.AppModule) {
+        try {
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+            if (clipboard.hasPrimaryClip()) {
+                val clip = clipboard.primaryClip
+                if (clip != null && clip.itemCount > 0) {
+                    val text = clip.getItemAt(0).text?.toString()
+                    if (!text.isNullOrBlank()) {
+                        val url = extractFirstUrl(text)
+                        if (url != null) {
+                            appModule.downloaderViewModel.onIntent(DownloaderIntent.ClipboardUrlDetected(url))
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            // Ignore security/permission exceptions on certain Android versions
         }
     }
 

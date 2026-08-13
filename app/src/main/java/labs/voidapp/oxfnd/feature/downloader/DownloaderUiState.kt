@@ -19,5 +19,6 @@ data class DownloaderUiState(
     val scheduleStartHour: Int = 1,
     val scheduleEndHour: Int = 6,
     val activeTasks: List<DownloadTask> = emptyList(),
+    val detectedClipboardUrl: String? = null,
     val errorMessage: String? = null
 )

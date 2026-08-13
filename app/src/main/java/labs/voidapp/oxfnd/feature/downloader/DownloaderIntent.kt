@@ -20,6 +20,9 @@ sealed interface DownloaderIntent {
     data class SelectCategoryFilter(val category: DownloadCategory) : DownloaderIntent
     data class ToggleWifiOnly(val enabled: Boolean) : DownloaderIntent
     data class ToggleScheduling(val enabled: Boolean, val startHour: Int = 1, val endHour: Int = 6) : DownloaderIntent
+    data class ClipboardUrlDetected(val url: String) : DownloaderIntent
+    object UseClipboardUrl : DownloaderIntent
+    object DismissClipboardAlert : DownloaderIntent
 }
 
 sealed interface DownloaderEffect {

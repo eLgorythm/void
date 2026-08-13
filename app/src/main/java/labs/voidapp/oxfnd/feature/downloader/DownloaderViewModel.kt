@@ -105,6 +105,19 @@ class DownloaderViewModel(
                     )
                 }
             }
+            is DownloaderIntent.ClipboardUrlDetected -> {
+                if (_uiState.value.detectedClipboardUrl != intent.url && _uiState.value.urlInput != intent.url) {
+                    _uiState.update { it.copy(detectedClipboardUrl = intent.url) }
+                }
+            }
+            DownloaderIntent.UseClipboardUrl -> {
+                val url = _uiState.value.detectedClipboardUrl ?: return
+                _uiState.update { it.copy(urlInput = url, detectedClipboardUrl = null) }
+                analyzeUrl()
+            }
+            DownloaderIntent.DismissClipboardAlert -> {
+                _uiState.update { it.copy(detectedClipboardUrl = null) }
+            }
         }
     }
 

@@ -252,6 +252,60 @@ fun DownloaderScreen(
             Spacer(modifier = Modifier.height(10.dp))
         }
 
+        // Clipboard Detected Link Banner
+        AnimatedVisibility(
+            visible = state.detectedClipboardUrl != null,
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            VoidCard(testTag = "clipboard_banner_card") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "📋 LINK DETECTED IN CLIPBOARD",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            color = AccentBlue
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = state.detectedClipboardUrl ?: "",
+                            fontSize = 11.sp,
+                            color = PrimaryText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        VoidOutlinedButton(
+                            text = "DISMISS",
+                            onClick = { onIntent(DownloaderIntent.DismissClipboardAlert) }
+                        )
+
+                        VoidButton(
+                            text = "ANALYZE & DOWNLOAD",
+                            onClick = { onIntent(DownloaderIntent.UseClipboardUrl) },
+                            testTag = "clipboard_use_button"
+                        )
+                    }
+                }
+            }
+        }
+
+        if (state.detectedClipboardUrl != null) {
+            Spacer(modifier = Modifier.height(10.dp))
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 

@@ -12,6 +12,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import labs.voidapp.oxfnd.core.designsystem.components.VoidNavigationBar
 import labs.voidapp.oxfnd.core.designsystem.theme.PitchBlack
+import labs.voidapp.oxfnd.feature.browser.BrowserViewModel
 import labs.voidapp.oxfnd.feature.downloader.DownloaderViewModel
 import labs.voidapp.oxfnd.feature.history.HistoryViewModel
 import labs.voidapp.oxfnd.feature.settings.SettingsViewModel
@@ -20,6 +21,7 @@ import labs.voidapp.oxfnd.navigation.NavGraph
 @Composable
 fun HomeScreen(
     downloaderViewModel: DownloaderViewModel,
+    browserViewModel: BrowserViewModel,
     historyViewModel: HistoryViewModel,
     settingsViewModel: SettingsViewModel,
     modifier: Modifier = Modifier
@@ -57,6 +59,7 @@ fun HomeScreen(
             NavGraph(
                 navController = navController,
                 downloaderViewModel = downloaderViewModel,
+                browserViewModel = browserViewModel,
                 historyViewModel = historyViewModel,
                 settingsViewModel = settingsViewModel
             )

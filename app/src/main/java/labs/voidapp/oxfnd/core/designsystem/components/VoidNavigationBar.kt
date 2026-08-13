@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -34,6 +36,7 @@ import labs.voidapp.oxfnd.core.designsystem.theme.SecondaryText
 
 enum class NavItem(val route: String, val title: String, val selectedIcon: ImageVector, val unselectedIcon: ImageVector) {
     DOWNLOADER("downloader", "Downloader", Icons.Filled.Download, Icons.Outlined.Download),
+    BROWSER("browser", "Browser", Icons.Filled.Language, Icons.Outlined.Language),
     HISTORY("history", "History", Icons.Filled.History, Icons.Outlined.History),
     SETTINGS("settings", "Settings", Icons.Filled.Settings, Icons.Outlined.Settings)
 }

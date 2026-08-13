@@ -1,6 +1,7 @@
 package labs.voidapp.oxfnd.di
 
 import android.content.Context
+import labs.voidapp.oxfnd.feature.browser.BrowserViewModel
 import labs.voidapp.oxfnd.feature.downloader.DownloaderViewModel
 import labs.voidapp.oxfnd.feature.history.HistoryViewModel
 import labs.voidapp.oxfnd.feature.settings.SettingsViewModel
@@ -15,6 +16,10 @@ class AppModule(private val context: Context) {
             engineBridge = engineModule.nativeEngineBridge,
             httpClient = networkModule.downloadHttpClient
         )
+    }
+
+    val browserViewModel by lazy {
+        BrowserViewModel()
     }
 
     val downloaderViewModel by lazy {

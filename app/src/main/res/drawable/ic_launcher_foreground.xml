@@ -1,0 +1,27 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer Minimal Ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.5"
+        android:pathData="M 54,28 A 26,26 0 1,1 53.9,28 Z" />
+    <!-- Down Arrow Chevron -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 54,38 L 54,60 M 44,52 L 54,62 L 64,52"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Bottom Base Bar -->
+    <path
+        android:fillColor="#3B82F6"
+        android:pathData="M 40,68 L 68,68"
+        android:strokeColor="#3B82F6"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+</vector>

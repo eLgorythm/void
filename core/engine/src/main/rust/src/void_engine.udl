@@ -1,0 +1,39 @@
+namespace void_engine {
+    [Throws=EngineError]
+    MediaInfo extract_media_info(string engine_path, string url);
+
+    string get_engine_version(string engine_path);
+
+    [Throws=EngineError]
+    boolean verify_engine_checksum(string engine_path, string expected_sha256);
+};
+
+dictionary MediaInfo {
+    string title;
+    string media_type;
+    i64 duration;
+    i64 filesize;
+    i32 bitrate;
+    string resolution;
+    string thumbnail;
+    sequence<MediaFormat> formats;
+};
+
+dictionary MediaFormat {
+    string format_id;
+    string extension;
+    string resolution;
+    i64 filesize;
+    string quality_note;
+};
+
+[Error]
+enum EngineError {
+    "ExecutionFailed",
+    "ParseError",
+    "InvalidEngine",
+    "ChecksumMismatch",
+    "EngineNotFound",
+    "Timeout",
+    "InvalidResponse",
+};

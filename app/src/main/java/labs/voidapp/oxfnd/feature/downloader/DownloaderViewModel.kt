@@ -52,6 +52,13 @@ class DownloaderViewModel(
             is DownloaderIntent.EnterUrl -> {
                 _uiState.update { it.copy(urlInput = intent.url, errorMessage = null) }
             }
+            is DownloaderIntent.EnterBatchUrls -> {
+                _uiState.update { it.copy(batchUrlsInput = intent.urls, errorMessage = null) }
+            }
+            is DownloaderIntent.SetBatchModeOpen -> {
+                _uiState.update { it.copy(isBatchModeOpen = intent.isOpen) }
+            }
+            DownloaderIntent.ProcessBatchDownload -> processBatchDownload()
             DownloaderIntent.AnalyzeUrl -> analyzeUrl()
             DownloaderIntent.StartDownload -> startDownload()
             is DownloaderIntent.PauseDownload -> pauseDownload(intent.taskId)
@@ -69,8 +76,91 @@ class DownloaderViewModel(
                 _uiState.update { it.copy(speedLimitKbps = intent.limitKbps) }
                 downloadManager.setSpeedLimitKbps(intent.limitKbps)
             }
+            is DownloaderIntent.SelectCategoryFilter -> {
+                _uiState.update { it.copy(selectedCategoryFilter = intent.category) }
+            }
+            is DownloaderIntent.ToggleWifiOnly -> {
+                _uiState.update { it.copy(wifiOnlyActive = intent.enabled) }
+                viewModelScope.launch {
+                    _effect.emit(
+                        DownloaderEffect.ShowToast(
+                            if (intent.enabled) "Wi-Fi Only Mode Enabled" else "Wi-Fi Only Mode Disabled"
+                        )
+                    )
+                }
+            }
+            is DownloaderIntent.ToggleScheduling -> {
+                _uiState.update {
+                    it.copy(
+                        scheduleEnabled = intent.enabled,
+                        scheduleStartHour = intent.startHour,
+                        scheduleEndHour = intent.endHour
+                    )
+                }
+                viewModelScope.launch {
+                    _effect.emit(
+                        DownloaderEffect.ShowToast(
+                            if (intent.enabled) "Download Schedule Set (${intent.startHour}:00 - ${intent.endHour}:00)" else "Schedule Disabled"
+                        )
+                    )
+                }
+            }
         }
     }
+
+    private fun processBatchDownload() {
+        val rawInput = _uiState.value.batchUrlsInput.trim()
+        if (rawInput.isBlank()) {
+            _uiState.update { it.copy(errorMessage = "Batch links cannot be empty") }
+            return
+        }
+
+        val urls = rawInput.lines()
+            .map { it.trim() }
+            .filter { it.isNotBlank() && (it.startsWith("http://") || it.startsWith("https://")) }
+
+        if (urls.isEmpty()) {
+            _uiState.update { it.copy(errorMessage = "No valid HTTP/HTTPS URLs found") }
+            return
+        }
+
+        viewModelScope.launch {
+            val isWifi = _uiState.value.wifiOnlyActive
+            val isScheduled = _uiState.value.scheduleEnabled
+            val schedTime = if (isScheduled) "${_uiState.value.scheduleStartHour}:00" else null
+
+            var addedCount = 0
+            urls.forEachIndexed { index, url ->
+                val fileName = url.substringAfterLast("/").takeIf { it.isNotBlank() && it.contains(".") }
+                    ?: "batch_download_${System.currentTimeMillis()}_${index + 1}.mp4"
+
+                val taskId = addDownloadUseCase(
+                    url = url,
+                    fileName = fileName,
+                    isWifiOnly = isWifi,
+                    scheduledTime = schedTime
+                )
+                addedCount++
+
+                if (!isWifi && !isScheduled) {
+                    val task = uiState.value.activeTasks.find { it.id == taskId }
+                    if (task != null) {
+                        downloadManager.startDownload(task)
+                    }
+                }
+            }
+
+            _uiState.update {
+                it.copy(
+                    batchUrlsInput = "",
+                    isBatchModeOpen = false,
+                    errorMessage = null
+                )
+            }
+            _effect.emit(DownloaderEffect.ShowToast("Batch queued: $addedCount files auto-categorized"))
+        }
+    }
+
 
     private fun analyzeUrl() {
         val url = uiState.value.urlInput.trim()

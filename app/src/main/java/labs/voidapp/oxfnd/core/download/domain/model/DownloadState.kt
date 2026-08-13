@@ -7,5 +7,7 @@ enum class DownloadState {
     COMPLETED,
     FAILED,
     CANCELLED,
-    RETRYING
+    RETRYING,
+    WAITING_FOR_WIFI,
+    SCHEDULED
 }

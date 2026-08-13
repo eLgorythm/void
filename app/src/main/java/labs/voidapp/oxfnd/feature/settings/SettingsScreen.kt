@@ -171,7 +171,7 @@ fun SettingsScreen(
                         color = PrimaryText
                     )
                     Text(
-                        text = "${state.settings.maxConnectionsPerDownload} Segments",
+                        text = "${state.settings.segmentsPerDownload} Segments",
                         fontSize = 12.sp,
                         fontFamily = FontFamily.Monospace,
                         color = AccentBlue
@@ -179,9 +179,9 @@ fun SettingsScreen(
                 }
 
                 Slider(
-                    value = state.settings.maxConnectionsPerDownload.toFloat(),
+                    value = state.settings.segmentsPerDownload.toFloat(),
                     onValueChange = {
-                        onUpdateSettings(state.settings.copy(maxConnectionsPerDownload = it.toInt()))
+                        onUpdateSettings(state.settings.copy(segmentsPerDownload = it.toInt()))
                     },
                     valueRange = 1f..16f,
                     steps = 14,
@@ -202,12 +202,12 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Max concurrent downloads",
+                        text = "Max simultaneous downloads",
                         fontSize = 13.sp,
                         color = PrimaryText
                     )
                     Text(
-                        text = "${state.settings.maxConcurrentDownloads} Active",
+                        text = "${state.settings.maxSimultaneousDownloads} Active",
                         fontSize = 12.sp,
                         fontFamily = FontFamily.Monospace,
                         color = AccentBlue
@@ -215,9 +215,9 @@ fun SettingsScreen(
                 }
 
                 Slider(
-                    value = state.settings.maxConcurrentDownloads.toFloat(),
+                    value = state.settings.maxSimultaneousDownloads.toFloat(),
                     onValueChange = {
-                        onUpdateSettings(state.settings.copy(maxConcurrentDownloads = it.toInt()))
+                        onUpdateSettings(state.settings.copy(maxSimultaneousDownloads = it.toInt()))
                     },
                     valueRange = 1f..8f,
                     steps = 6,
@@ -231,10 +231,10 @@ fun SettingsScreen(
             }
         }
 
-        // Preferences & Automation
+        // Network, Scheduling & Automation
         VoidCard(testTag = "preferences_card") {
             Text(
-                text = "AUTOMATION & PREFERENCES",
+                text = "NETWORK, SCHEDULING & AUTOMATION",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace,
@@ -243,6 +243,7 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
+            // Wi-Fi Only Switch
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -250,22 +251,22 @@ fun SettingsScreen(
             ) {
                 Column {
                     Text(
-                        text = "Auto-retry failed downloads",
+                        text = "Download over Wi-Fi Only",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
                         color = PrimaryText
                     )
                     Text(
-                        text = "Automatically attempt resume up to 3 times",
+                        text = "Pause downloads automatically on mobile cellular data",
                         fontSize = 10.sp,
                         color = SecondaryText
                     )
                 }
 
                 Switch(
-                    checked = state.settings.autoRetry,
+                    checked = state.settings.wifiOnly,
                     onCheckedChange = {
-                        onUpdateSettings(state.settings.copy(autoRetry = it))
+                        onUpdateSettings(state.settings.copy(wifiOnly = it))
                     },
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = PrimaryText,
@@ -273,12 +274,13 @@ fun SettingsScreen(
                         uncheckedThumbColor = SecondaryText,
                         uncheckedTrackColor = DeepGraySurface
                     ),
-                    modifier = Modifier.testTag("auto_retry_switch")
+                    modifier = Modifier.testTag("wifi_only_switch")
                 )
             }
 
             Spacer(modifier = Modifier.height(10.dp))
 
+            // Scheduled Off-Peak Night Download Switch
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -286,22 +288,22 @@ fun SettingsScreen(
             ) {
                 Column {
                     Text(
-                        text = "AMOLED Pitch Black Theme",
+                        text = "Scheduled Off-Peak Night Downloads",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
                         color = PrimaryText
                     )
                     Text(
-                        text = "High Density contrast styling",
+                        text = "Queue tasks until night window (${state.settings.scheduleStartHour}:00 AM - ${state.settings.scheduleEndHour}:00 AM)",
                         fontSize = 10.sp,
                         color = SecondaryText
                     )
                 }
 
                 Switch(
-                    checked = state.settings.amoledMode,
+                    checked = state.settings.scheduleEnabled,
                     onCheckedChange = {
-                        onUpdateSettings(state.settings.copy(amoledMode = it))
+                        onUpdateSettings(state.settings.copy(scheduleEnabled = it))
                     },
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = PrimaryText,
@@ -309,9 +311,47 @@ fun SettingsScreen(
                         uncheckedThumbColor = SecondaryText,
                         uncheckedTrackColor = DeepGraySurface
                     ),
-                    modifier = Modifier.testTag("amoled_switch")
+                    modifier = Modifier.testTag("scheduling_switch")
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Auto-Categorization Switch
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "Auto-Categorize Subfolders",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = PrimaryText
+                    )
+                    Text(
+                        text = "Auto-route files to /Videos, /Music, /Images, /Documents",
+                        fontSize = 10.sp,
+                        color = SecondaryText
+                    )
+                }
+
+                Switch(
+                    checked = state.settings.autoCategorize,
+                    onCheckedChange = {
+                        onUpdateSettings(state.settings.copy(autoCategorize = it))
+                    },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = PrimaryText,
+                        checkedTrackColor = AccentBlue,
+                        uncheckedThumbColor = SecondaryText,
+                        uncheckedTrackColor = DeepGraySurface
+                    ),
+                    modifier = Modifier.testTag("auto_categorize_switch")
                 )
             }
         }
+
     }
 }

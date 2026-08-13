@@ -61,6 +61,7 @@ import labs.voidapp.oxfnd.core.designsystem.theme.DeepGraySurface
 import labs.voidapp.oxfnd.core.designsystem.theme.PitchBlack
 import labs.voidapp.oxfnd.core.designsystem.theme.PrimaryText
 import labs.voidapp.oxfnd.core.designsystem.theme.SecondaryText
+import labs.voidapp.oxfnd.core.download.domain.model.DownloadCategory
 import labs.voidapp.oxfnd.core.download.domain.model.DownloadMetadata
 import labs.voidapp.oxfnd.core.download.domain.model.DownloadState
 import labs.voidapp.oxfnd.core.download.domain.model.DownloadTask
@@ -124,6 +125,133 @@ fun DownloaderScreen(
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Quick Mode Bar (Batch, Wi-Fi Only, Scheduling)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Batch Mode Toggle
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (state.isBatchModeOpen) AccentBlue.copy(alpha = 0.2f) else DeepGraySurface)
+                    .border(1.dp, if (state.isBatchModeOpen) AccentBlue else BorderGray, RoundedCornerShape(8.dp))
+                    .clickable { onIntent(DownloaderIntent.SetBatchModeOpen(!state.isBatchModeOpen)) }
+                    .padding(vertical = 8.dp, horizontal = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "⚡ BATCH LINKS",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (state.isBatchModeOpen) PrimaryText else SecondaryText,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+
+            // Wi-Fi Only Toggle
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (state.wifiOnlyActive) AccentGreen.copy(alpha = 0.2f) else DeepGraySurface)
+                    .border(1.dp, if (state.wifiOnlyActive) AccentGreen else BorderGray, RoundedCornerShape(8.dp))
+                    .clickable { onIntent(DownloaderIntent.ToggleWifiOnly(!state.wifiOnlyActive)) }
+                    .padding(vertical = 8.dp, horizontal = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (state.wifiOnlyActive) "📶 WI-FI ONLY: ON" else "📶 WI-FI ONLY: OFF",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (state.wifiOnlyActive) AccentGreen else SecondaryText,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+
+            // Schedule Toggle
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (state.scheduleEnabled) AccentBlue.copy(alpha = 0.2f) else DeepGraySurface)
+                    .border(1.dp, if (state.scheduleEnabled) AccentBlue else BorderGray, RoundedCornerShape(8.dp))
+                    .clickable { onIntent(DownloaderIntent.ToggleScheduling(!state.scheduleEnabled)) }
+                    .padding(vertical = 8.dp, horizontal = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (state.scheduleEnabled) "⏰ NIGHT SCHED" else "⏰ SCHEDULER",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (state.scheduleEnabled) AccentBlue else SecondaryText,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Batch Download Input Modal/Card
+        AnimatedVisibility(
+            visible = state.isBatchModeOpen,
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            VoidCard(testTag = "batch_input_card") {
+                Text(
+                    text = "BATCH MULTI-LINK INPUT",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    color = AccentBlue
+                )
+                Text(
+                    text = "Paste multiple direct links (one link per line). Files will be auto-categorized into /Videos, /Music, /Documents, etc.",
+                    fontSize = 10.sp,
+                    color = SecondaryText,
+                    modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
+                )
+
+                VoidTextField(
+                    value = state.batchUrlsInput,
+                    onValueChange = { onIntent(DownloaderIntent.EnterBatchUrls(it)) },
+                    placeholder = "https://example.com/video1.mp4\nhttps://example.com/song.mp3\nhttps://example.com/file.pdf",
+                    singleLine = false,
+                    modifier = Modifier.height(110.dp),
+                    testTag = "batch_urls_input"
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    VoidOutlinedButton(
+                        text = "CANCEL",
+                        onClick = { onIntent(DownloaderIntent.SetBatchModeOpen(false)) }
+                    )
+
+                    VoidButton(
+                        text = "QUEUE BATCH DOWNLOADS",
+                        onClick = { onIntent(DownloaderIntent.ProcessBatchDownload) },
+                        enabled = state.batchUrlsInput.isNotBlank(),
+                        testTag = "queue_batch_button"
+                    )
+                }
+            }
+        }
+
+        if (state.isBatchModeOpen) {
+            Spacer(modifier = Modifier.height(10.dp))
+        }
+
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -208,7 +336,7 @@ fun DownloaderScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Active Queue Header
+        // Active Queue Header & Category Filter
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -223,10 +351,45 @@ fun DownloaderScreen(
             )
         }
 
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // Category Filter Chips
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            DownloadCategory.entries.forEach { category ->
+                val selected = state.selectedCategoryFilter == category
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (selected) AccentBlue else DeepGraySurface)
+                        .border(1.dp, if (selected) AccentBlue else BorderGray, RoundedCornerShape(12.dp))
+                        .clickable { onIntent(DownloaderIntent.SelectCategoryFilter(category)) }
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = category.displayName,
+                        fontSize = 10.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (selected) PitchBlack else PrimaryText,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+            }
+        }
+
         Spacer(modifier = Modifier.height(8.dp))
 
+        val filteredTasks = if (state.selectedCategoryFilter == DownloadCategory.ALL) {
+            state.activeTasks
+        } else {
+            state.activeTasks.filter { it.category == state.selectedCategoryFilter }
+        }
+
         // Active Task Queue List
-        if (state.activeTasks.isEmpty()) {
+        if (filteredTasks.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -245,7 +408,7 @@ fun DownloaderScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Queue is empty. Paste link above to start.",
+                        text = if (state.activeTasks.isEmpty()) "Queue is empty. Paste link above to start." else "No files in category '${state.selectedCategoryFilter.displayName}'",
                         fontSize = 12.sp,
                         color = SecondaryText
                     )
@@ -256,7 +419,7 @@ fun DownloaderScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                items(state.activeTasks, key = { it.id }) { task ->
+                items(filteredTasks, key = { it.id }) { task ->
                     TaskQueueItemCard(
                         task = task,
                         onPause = { onIntent(DownloaderIntent.PauseDownload(task.id)) },
@@ -268,6 +431,7 @@ fun DownloaderScreen(
                 }
             }
         }
+
     }
 }
 
@@ -379,16 +543,46 @@ fun TaskQueueItemCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(DeepGraySurface)
+                            .border(1.dp, BorderGray, RoundedCornerShape(4.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = task.category.displayName.uppercase(),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            color = AccentBlue
+                        )
+                    }
+
+                    Text(
+                        text = task.fileName,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = PrimaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                val statusDisplay = when (task.status) {
+                    DownloadState.WAITING_FOR_WIFI -> "WAITING FOR WI-FI 📶"
+                    DownloadState.SCHEDULED -> "SCHEDULED (${task.scheduledTime ?: "Night"}) ⏰"
+                    else -> task.status.name
+                }
+
                 Text(
-                    text = task.fileName,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = PrimaryText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "${task.quality} • ${task.status.name}",
+                    text = "${task.quality} • $statusDisplay",
                     fontSize = 10.sp,
                     fontFamily = FontFamily.Monospace,
                     color = when (task.status) {
@@ -396,6 +590,8 @@ fun TaskQueueItemCard(
                         DownloadState.PAUSED -> SecondaryText
                         DownloadState.FAILED -> Color(0xFFEF4444)
                         DownloadState.COMPLETED -> AccentBlue
+                        DownloadState.WAITING_FOR_WIFI -> AccentGreen
+                        DownloadState.SCHEDULED -> AccentBlue
                         else -> SecondaryText
                     }
                 )
@@ -408,7 +604,7 @@ fun TaskQueueItemCard(
                             Icon(Icons.Default.Pause, contentDescription = "Pause", tint = PrimaryText, modifier = Modifier.size(16.dp))
                         }
                     }
-                    DownloadState.PAUSED, DownloadState.QUEUED -> {
+                    DownloadState.PAUSED, DownloadState.QUEUED, DownloadState.WAITING_FOR_WIFI, DownloadState.SCHEDULED -> {
                         VoidIconButton(onClick = onResume, testTag = "resume_button_${task.id}") {
                             Icon(Icons.Default.PlayArrow, contentDescription = "Resume", tint = PrimaryText, modifier = Modifier.size(16.dp))
                         }
@@ -426,6 +622,7 @@ fun TaskQueueItemCard(
                 }
             }
         }
+
 
         Spacer(modifier = Modifier.height(10.dp))
 

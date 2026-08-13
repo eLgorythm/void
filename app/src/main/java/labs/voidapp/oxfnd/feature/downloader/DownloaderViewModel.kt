@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -50,7 +51,7 @@ class DownloaderViewModel(
     fun onIntent(intent: DownloaderIntent) {
         when (intent) {
             is DownloaderIntent.EnterUrl -> {
-                _uiState.update { it.copy(urlInput = intent.url, errorMessage = null) }
+                _uiState.update { it.copy(urlInput = sanitizeUrl(intent.url), errorMessage = null) }
             }
             is DownloaderIntent.EnterBatchUrls -> {
                 _uiState.update { it.copy(batchUrlsInput = intent.urls, errorMessage = null) }
@@ -70,7 +71,13 @@ class DownloaderViewModel(
                 _uiState.update { it.copy(selectedQuality = intent.quality) }
             }
             is DownloaderIntent.ChangeFormat -> {
-                _uiState.update { it.copy(selectedFormat = intent.format) }
+                val format = intent.format
+                val quality = if (format == "mp3") {
+                    "Audio"
+                } else {
+                    uiState.value.mediaInfo?.resolution ?: "1080p"
+                }
+                _uiState.update { it.copy(selectedFormat = format, selectedQuality = quality) }
             }
             is DownloaderIntent.SetSpeedLimit -> {
                 _uiState.update { it.copy(speedLimitKbps = intent.limitKbps) }
@@ -106,8 +113,9 @@ class DownloaderViewModel(
                 }
             }
             is DownloaderIntent.ClipboardUrlDetected -> {
-                if (_uiState.value.detectedClipboardUrl != intent.url && _uiState.value.urlInput != intent.url) {
-                    _uiState.update { it.copy(detectedClipboardUrl = intent.url) }
+                val clean = sanitizeUrl(intent.url)
+                if (_uiState.value.detectedClipboardUrl != clean && _uiState.value.urlInput != clean) {
+                    _uiState.update { it.copy(detectedClipboardUrl = clean) }
                 }
             }
             DownloaderIntent.UseClipboardUrl -> {
@@ -117,6 +125,9 @@ class DownloaderViewModel(
             }
             DownloaderIntent.DismissClipboardAlert -> {
                 _uiState.update { it.copy(detectedClipboardUrl = null) }
+            }
+            DownloaderIntent.DismissError -> {
+                _uiState.update { it.copy(errorMessage = null) }
             }
         }
     }
@@ -156,7 +167,7 @@ class DownloaderViewModel(
                 addedCount++
 
                 if (!isWifi && !isScheduled) {
-                    val task = uiState.value.activeTasks.find { it.id == taskId }
+                    val task = repository.getDownloadById(taskId).first()
                     if (task != null) {
                         downloadManager.startDownload(task)
                     }
@@ -204,12 +215,21 @@ class DownloaderViewModel(
         }
     }
 
+    private fun sanitizeUrl(raw: String): String {
+        val match = Regex("""https?://[^\s]+""").find(raw) ?: return raw.trim()
+        return match.value.trimEnd('.', ',', ';', '!', '?', ')', '>', '"', '\'', ']', '}')
+    }
+
     private fun startDownload() {
         val media = uiState.value.mediaInfo ?: return
         val url = uiState.value.urlInput.ifBlank { "https://example.com/media.mp4" }
 
         viewModelScope.launch {
-            val fileName = "${media.title.replace(" ", "_")}.${uiState.value.selectedFormat}"
+            val fileName = if (media.isYoutube) {
+                "${media.title.replace(" ", "_")}.${uiState.value.selectedFormat}"
+            } else {
+                media.title.replace(" ", "_")
+            }
             val taskId = addDownloadUseCase(
                 url = url,
                 fileName = fileName,
@@ -220,7 +240,7 @@ class DownloaderViewModel(
             _uiState.update { it.copy(urlInput = "", mediaInfo = null) }
             _effect.emit(DownloaderEffect.ShowToast("Download queued: $fileName"))
 
-            val task = uiState.value.activeTasks.find { it.id == taskId }
+            val task = repository.getDownloadById(taskId).first()
             if (task != null) {
                 downloadManager.startDownload(task)
             }
@@ -237,7 +257,7 @@ class DownloaderViewModel(
     private fun resumeDownload(taskId: String) {
         viewModelScope.launch {
             resumeDownloadUseCase(taskId)
-            val task = uiState.value.activeTasks.find { it.id == taskId }
+            val task = repository.getDownloadById(taskId).first()
             if (task != null) {
                 downloadManager.startDownload(task)
             }
@@ -254,7 +274,7 @@ class DownloaderViewModel(
     private fun retryDownload(taskId: String) {
         viewModelScope.launch {
             retryDownloadUseCase(taskId)
-            val task = uiState.value.activeTasks.find { it.id == taskId }
+            val task = repository.getDownloadById(taskId).first()
             if (task != null) {
                 downloadManager.retryDownload(task)
             }

@@ -14,6 +14,7 @@ class AppModule(private val context: Context) {
         DownloadModule(
             downloadDao = databaseModule.downloadDao,
             engineBridge = engineModule.nativeEngineBridge,
+            ytDlpManager = engineModule.ytDlpManager,
             httpClient = networkModule.downloadHttpClient
         )
     }

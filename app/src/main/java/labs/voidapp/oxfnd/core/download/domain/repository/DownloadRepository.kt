@@ -17,6 +17,7 @@ interface DownloadRepository {
     suspend fun insertTask(task: DownloadTask)
     suspend fun updateTaskStatus(id: String, status: String, error: String? = null)
     suspend fun updateTaskProgress(id: String, downloadedBytes: Long, speed: Long, eta: Long)
+    suspend fun updateTaskFilePath(id: String, filePath: String, totalBytes: Long)
     suspend fun deleteTask(id: String)
     suspend fun clearHistory()
 

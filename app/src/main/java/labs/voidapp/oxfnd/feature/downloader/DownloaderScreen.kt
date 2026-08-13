@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -47,6 +46,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import labs.voidapp.oxfnd.core.designsystem.components.ErrorBanner
+import labs.voidapp.oxfnd.core.designsystem.components.ErrorDialog
 import labs.voidapp.oxfnd.core.designsystem.components.VoidButton
 import labs.voidapp.oxfnd.core.designsystem.components.VoidCard
 import labs.voidapp.oxfnd.core.designsystem.components.VoidIconButton
@@ -325,6 +326,8 @@ fun DownloaderScreen(
                 value = state.urlInput,
                 onValueChange = { onIntent(DownloaderIntent.EnterUrl(it)) },
                 placeholder = "Paste YouTube, MP4, HLS or Direct Link...",
+                singleLine = false,
+                modifier = Modifier.height(64.dp),
                 trailingIcon = {
                     if (state.urlInput.isNotEmpty()) {
                         VoidIconButton(
@@ -357,16 +360,19 @@ fun DownloaderScreen(
                 )
             }
 
-            if (state.errorMessage != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = state.errorMessage,
-                    fontSize = 11.sp,
-                    color = Color(0xFFEF4444),
-                    fontFamily = FontFamily.Monospace
-                )
-            }
+            ErrorBanner(
+                message = state.errorMessage,
+                onDismiss = { onIntent(DownloaderIntent.DismissError) },
+                bannerText = "Analysis failed. Tap to view full error."
+            )
         }
+
+        // Full error dialog (copyable, scrollable)
+        ErrorDialog(
+            error = state.errorMessage,
+            onDismiss = { onIntent(DownloaderIntent.DismissError) },
+            title = "ANALYSIS FAILED"
+        )
 
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -538,30 +544,64 @@ fun MediaMetadataCard(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Format / Quality Selector
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            metadata.formats.take(3).forEach { format ->
-                val selected = selectedQuality == format.resolution
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (selected) AccentBlue.copy(alpha = 0.2f) else DeepGraySurface)
-                        .border(1.dp, if (selected) AccentBlue else BorderGray, RoundedCornerShape(6.dp))
-                        .clickable { onQualitySelected(format.resolution) }
-                        .padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = format.resolution,
-                        fontSize = 12.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                        color = if (selected) PrimaryText else SecondaryText,
-                        fontFamily = FontFamily.Monospace
-                    )
+        if (metadata.isYoutube) {
+            // Format selector: MP4 (video) vs MP3 (audio)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf("mp4", "mp3").forEach { fmt ->
+                    val selected = selectedFormat == fmt
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (selected) AccentBlue.copy(alpha = 0.2f) else DeepGraySurface)
+                            .border(1.dp, if (selected) AccentBlue else BorderGray, RoundedCornerShape(6.dp))
+                            .clickable { onFormatSelected(fmt) }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (fmt == "mp4") "MP4 • VIDEO" else "MP3 • AUDIO",
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (selected) PrimaryText else SecondaryText,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+
+        // Quality Selector (video only)
+        if (selectedFormat != "mp3") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                metadata.formats.take(3).forEach { format ->
+                    val selected = selectedQuality == format.resolution
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (selected) AccentBlue.copy(alpha = 0.2f) else DeepGraySurface)
+                            .border(1.dp, if (selected) AccentBlue else BorderGray, RoundedCornerShape(6.dp))
+                            .clickable { onQualitySelected(format.resolution) }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = format.resolution,
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (selected) PrimaryText else SecondaryText,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
                 }
             }
         }

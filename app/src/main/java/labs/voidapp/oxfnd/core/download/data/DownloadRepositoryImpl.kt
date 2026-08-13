@@ -65,6 +65,10 @@ class DownloadRepositoryImpl(
         dao.updateTaskProgress(id, downloadedBytes, speed, eta)
     }
 
+    override suspend fun updateTaskFilePath(id: String, filePath: String, totalBytes: Long) {
+        dao.updateTaskFilePath(id, filePath, totalBytes)
+    }
+
     override suspend fun deleteTask(id: String) {
         dao.deleteTask(id)
         dao.deleteSegmentsForTask(id)

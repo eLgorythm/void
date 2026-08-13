@@ -14,10 +14,12 @@ import labs.voidapp.oxfnd.core.download.domain.usecase.ResumeDownloadUseCase
 import labs.voidapp.oxfnd.core.download.domain.usecase.RetryDownloadUseCase
 import labs.voidapp.oxfnd.core.download.manager.DownloadManager
 import labs.voidapp.oxfnd.core.engine.NativeEngineBridge
+import labs.voidapp.oxfnd.core.engine.YtDlpManager
 
 class DownloadModule(
     downloadDao: DownloadDao,
     engineBridge: NativeEngineBridge,
+    ytDlpManager: YtDlpManager,
     httpClient: DownloadHttpClient
 ) {
     val repository: DownloadRepository by lazy {
@@ -27,7 +29,8 @@ class DownloadModule(
     val downloadManager: DownloadManager by lazy {
         DownloadManager(
             repository = repository,
-            httpClient = httpClient
+            httpClient = httpClient,
+            ytDlpManager = ytDlpManager
         )
     }
 

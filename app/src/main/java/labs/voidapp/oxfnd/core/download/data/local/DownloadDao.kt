@@ -32,6 +32,9 @@ interface DownloadDao {
     @Query("UPDATE downloads SET downloadedBytes = :downloadedBytes, speed = :speed, eta = :eta, updatedAt = :updatedAt WHERE id = :id")
     suspend fun updateTaskProgress(id: String, downloadedBytes: Long, speed: Long, eta: Long, updatedAt: Long = System.currentTimeMillis())
 
+    @Query("UPDATE downloads SET filePath = :filePath, totalBytes = :totalBytes, downloadedBytes = :totalBytes, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun updateTaskFilePath(id: String, filePath: String, totalBytes: Long, updatedAt: Long = System.currentTimeMillis())
+
     @Query("DELETE FROM downloads WHERE id = :id")
     suspend fun deleteTask(id: String)
 

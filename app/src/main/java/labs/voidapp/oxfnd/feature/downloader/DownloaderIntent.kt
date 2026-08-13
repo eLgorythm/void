@@ -23,6 +23,7 @@ sealed interface DownloaderIntent {
     data class ClipboardUrlDetected(val url: String) : DownloaderIntent
     object UseClipboardUrl : DownloaderIntent
     object DismissClipboardAlert : DownloaderIntent
+    object DismissError : DownloaderIntent
 }
 
 sealed interface DownloaderEffect {

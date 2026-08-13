@@ -8,7 +8,8 @@ data class DownloadMetadata(
     val bitrate: Int = 0,
     val resolution: String = "",
     val thumbnail: String = "",
-    val formats: List<MediaFormatInfo> = emptyList()
+    val formats: List<MediaFormatInfo> = emptyList(),
+    val isYoutube: Boolean = false
 )
 
 data class MediaFormatInfo(

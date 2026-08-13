@@ -1,12 +1,17 @@
 package labs.voidapp.oxfnd
 
+import android.Manifest
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import labs.voidapp.oxfnd.core.designsystem.theme.VOIDTheme
 import labs.voidapp.oxfnd.feature.downloader.DownloaderIntent
 import labs.voidapp.oxfnd.presentation.HomeScreen
@@ -15,12 +20,16 @@ class MainActivity : ComponentActivity() {
 
     private var clipboardListener: ClipboardManager.OnPrimaryClipChangedListener? = null
 
+    private val permissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
         val appModule = (application as VoidApplication).appModule
 
+        requestRuntimePermissions()
         handleIncomingIntent(intent, appModule)
         setupClipboardObserver(appModule)
 
@@ -46,6 +55,26 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         clipboardListener?.let { clipboard?.removePrimaryClipChangedListener(it) }
+    }
+
+    private fun requestRuntimePermissions() {
+        val permissions = mutableListOf<String>().apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                add(Manifest.permission.POST_NOTIFICATIONS)
+                add(Manifest.permission.READ_MEDIA_VIDEO)
+                add(Manifest.permission.READ_MEDIA_AUDIO)
+                add(Manifest.permission.READ_MEDIA_IMAGES)
+            } else if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+                add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                add(Manifest.permission.READ_EXTERNAL_STORAGE)
+            }
+        }
+        val missing = permissions.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isNotEmpty()) {
+            permissionLauncher.launch(missing.toTypedArray())
+        }
     }
 
     private fun setupClipboardObserver(appModule: labs.voidapp.oxfnd.di.AppModule) {
@@ -108,6 +137,8 @@ class MainActivity : ComponentActivity() {
 
     private fun extractFirstUrl(text: String): String? {
         val parts = text.split("\\s+".toRegex())
-        return parts.find { it.startsWith("http://") || it.startsWith("https://") }
+        return parts
+            .find { it.startsWith("http://") || it.startsWith("https://") }
+            ?.trimEnd('.', ',', ';', '!', '?', ')', '>', '"', '\'', ']', '}')
     }
 }

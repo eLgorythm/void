@@ -1,0 +1,35 @@
+val client = OkHttpClient()
+
+val request = Request.Builder()
+	.url("https://instagram-reels-downloader-api.p.rapidapi.com/download?url=https%3A%2F%2Fwww.instagram.com%2Freel%2FDJg8Hc_zkot%2F%3Figsh%3DMXFvaDhueHozZjQ2bQ%3D%3D")
+	.get()
+	.addHeader("x-rapidapi-key", "3072802df6mshcccdd628ca91187p1121dejsn400399d9e06e")
+	.addHeader("x-rapidapi-host", "instagram-reels-downloader-api.p.rapidapi.com")
+	.addHeader("Content-Type", "application/json")
+	.build()
+
+val response = client.newCall(request).execute()
+
+val client = OkHttpClient()
+
+val request = Request.Builder()
+	.url("https://instagram-downloader-download-instagram-stories-videos4.p.rapidapi.com/convert?url=https%3A%2F%2Fwww.instagram.com%2Fp%2FCxLWFNksXOE%2F%3Figsh%3DMWc3b3ZkbHoxa2YyOQ%3D%3D")
+	.get()
+	.addHeader("x-rapidapi-key", "3072802df6mshcccdd628ca91187p1121dejsn400399d9e06e")
+	.addHeader("x-rapidapi-host", "instagram-downloader-download-instagram-stories-videos4.p.rapidapi.com")
+	.addHeader("Content-Type", "application/json")
+	.build()
+
+val response = client.newCall(request).execute()
+
+val client = OkHttpClient()
+
+val request = Request.Builder()
+	.url("https://instagram-scraper21.p.rapidapi.com/api/v1/ping")
+	.get()
+	.addHeader("x-rapidapi-key", "3072802df6mshcccdd628ca91187p1121dejsn400399d9e06e")
+	.addHeader("x-rapidapi-host", "instagram-scraper21.p.rapidapi.com")
+	.addHeader("Content-Type", "application/json")
+	.build()
+
+val response = client.newCall(request).execute()

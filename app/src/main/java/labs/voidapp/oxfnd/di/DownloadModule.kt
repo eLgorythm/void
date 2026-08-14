@@ -1,5 +1,6 @@
 package labs.voidapp.oxfnd.di
 
+import android.content.Context
 import labs.voidapp.oxfnd.core.download.data.DownloadRepositoryImpl
 import labs.voidapp.oxfnd.core.download.data.local.DownloadDao
 import labs.voidapp.oxfnd.core.download.data.remote.DownloadHttpClient
@@ -13,15 +14,18 @@ import labs.voidapp.oxfnd.core.download.domain.usecase.PauseDownloadUseCase
 import labs.voidapp.oxfnd.core.download.domain.usecase.ResumeDownloadUseCase
 import labs.voidapp.oxfnd.core.download.domain.usecase.RetryDownloadUseCase
 import labs.voidapp.oxfnd.core.download.manager.DownloadManager
+import labs.voidapp.oxfnd.core.engine.MediaEngine
 import labs.voidapp.oxfnd.core.engine.NativeEngineBridge
-import labs.voidapp.oxfnd.core.engine.YtDlpManager
+import labs.voidapp.oxfnd.core.notification.DownloadNotificationManager
 
 class DownloadModule(
+    context: Context,
     downloadDao: DownloadDao,
     engineBridge: NativeEngineBridge,
-    ytDlpManager: YtDlpManager,
+    mediaEngine: MediaEngine,
     httpClient: DownloadHttpClient
 ) {
+    private val context = context.applicationContext
     val repository: DownloadRepository by lazy {
         DownloadRepositoryImpl(downloadDao, engineBridge)
     }
@@ -30,7 +34,8 @@ class DownloadModule(
         DownloadManager(
             repository = repository,
             httpClient = httpClient,
-            ytDlpManager = ytDlpManager
+            mediaEngine = mediaEngine,
+            notificationManager = DownloadNotificationManager(context)
         )
     }
 

@@ -9,7 +9,14 @@ data class DownloadMetadata(
     val resolution: String = "",
     val thumbnail: String = "",
     val formats: List<MediaFormatInfo> = emptyList(),
-    val isYoutube: Boolean = false
+    val isYoutube: Boolean = false,
+    val slides: List<MediaSlide> = emptyList()
+)
+
+data class MediaSlide(
+    val type: String,
+    val url: String,
+    val thumbnail: String = ""
 )
 
 data class MediaFormatInfo(

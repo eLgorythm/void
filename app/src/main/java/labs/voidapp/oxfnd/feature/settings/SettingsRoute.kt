@@ -15,7 +15,6 @@ fun SettingsRoute(
     SettingsScreen(
         state = uiState,
         onUpdateSettings = viewModel::updateSettings,
-        onCheckEngineUpdate = viewModel::checkForEngineUpdates,
         modifier = modifier
     )
 }

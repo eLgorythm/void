@@ -17,10 +17,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
@@ -30,10 +32,16 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,6 +74,7 @@ import labs.voidapp.oxfnd.core.download.domain.model.DownloadCategory
 import labs.voidapp.oxfnd.core.download.domain.model.DownloadMetadata
 import labs.voidapp.oxfnd.core.download.domain.model.DownloadState
 import labs.voidapp.oxfnd.core.download.domain.model.DownloadTask
+import labs.voidapp.oxfnd.core.download.domain.model.MediaSlide
 
 @Composable
 fun DownloaderScreen(
@@ -77,6 +86,7 @@ fun DownloaderScreen(
         modifier = modifier
             .fillMaxSize()
             .background(PitchBlack)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         // High-Density Header
@@ -383,14 +393,26 @@ fun DownloaderScreen(
             exit = fadeOut()
         ) {
             state.mediaInfo?.let { metadata ->
+                var showSlides by remember { mutableStateOf(false) }
                 MediaMetadataCard(
                     metadata = metadata,
                     selectedQuality = state.selectedQuality,
                     selectedFormat = state.selectedFormat,
+                    selectedSlides = state.selectedSlides,
                     onQualitySelected = { onIntent(DownloaderIntent.ChangeQuality(it)) },
                     onFormatSelected = { onIntent(DownloaderIntent.ChangeFormat(it)) },
+                    onOpenSlides = { showSlides = true },
                     onStartDownload = { onIntent(DownloaderIntent.StartDownload) }
                 )
+                if (showSlides) {
+                    SlideSelectorDialog(
+                        slides = metadata.slides,
+                        selectedSlides = state.selectedSlides,
+                        onToggleSlide = { onIntent(DownloaderIntent.ToggleSlide(it)) },
+                        onSelectAllSlides = { onIntent(DownloaderIntent.SelectAllSlides) },
+                        onDismiss = { showSlides = false }
+                    )
+                }
             }
         }
 
@@ -453,7 +475,6 @@ fun DownloaderScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
                     .clip(RoundedCornerShape(10.dp))
                     .background(DeepGraySurface)
                     .border(1.dp, BorderGray, RoundedCornerShape(10.dp)),
@@ -475,11 +496,8 @@ fun DownloaderScreen(
                 }
             }
         } else {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                items(filteredTasks, key = { it.id }) { task ->
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                filteredTasks.forEach { task ->
                     TaskQueueItemCard(
                         task = task,
                         onPause = { onIntent(DownloaderIntent.PauseDownload(task.id)) },
@@ -500,8 +518,10 @@ fun MediaMetadataCard(
     metadata: DownloadMetadata,
     selectedQuality: String,
     selectedFormat: String,
+    selectedSlides: List<Int>,
     onQualitySelected: (String) -> Unit,
     onFormatSelected: (String) -> Unit,
+    onOpenSlides: () -> Unit,
     onStartDownload: () -> Unit
 ) {
     VoidCard(testTag = "metadata_card") {
@@ -544,32 +564,66 @@ fun MediaMetadataCard(
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        if (metadata.slides.size > 1) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(AccentBlue.copy(alpha = 0.2f))
+                    .border(1.dp, AccentBlue, RoundedCornerShape(6.dp))
+                    .clickable { onOpenSlides() }
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "SLIDES (${metadata.slides.size})",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        color = PrimaryText
+                    )
+                    Text(
+                        text = "PILIH ▸",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        color = AccentBlue
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+
         if (metadata.isYoutube) {
-            // Format selector: MP4 (video) vs MP3 (audio)
+            // Format: YouTube hanya mendukung MP4 (video)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf("mp4", "mp3").forEach { fmt ->
-                    val selected = selectedFormat == fmt
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(if (selected) AccentBlue.copy(alpha = 0.2f) else DeepGraySurface)
-                            .border(1.dp, if (selected) AccentBlue else BorderGray, RoundedCornerShape(6.dp))
-                            .clickable { onFormatSelected(fmt) }
-                            .padding(vertical = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (fmt == "mp4") "MP4 • VIDEO" else "MP3 • AUDIO",
-                            fontSize = 12.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (selected) PrimaryText else SecondaryText,
-                            fontFamily = FontFamily.Monospace
-                        )
-                    }
+                val fmt = "mp4"
+                val selected = selectedFormat == fmt
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (selected) AccentBlue.copy(alpha = 0.2f) else DeepGraySurface)
+                        .border(1.dp, if (selected) AccentBlue else BorderGray, RoundedCornerShape(6.dp))
+                        .clickable { onFormatSelected(fmt) }
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "MP4 • VIDEO",
+                        fontSize = 12.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                        color = if (selected) PrimaryText else SecondaryText,
+                        fontFamily = FontFamily.Monospace
+                    )
                 }
             }
 
@@ -613,7 +667,7 @@ fun MediaMetadataCard(
             horizontalArrangement = Arrangement.End
         ) {
             VoidButton(
-                text = "START MULTI-SEGMENT DOWNLOAD",
+                text = downloadButtonLabel(metadata, selectedSlides),
                 onClick = onStartDownload,
                 testTag = "start_download_button"
             )
@@ -728,6 +782,18 @@ fun TaskQueueItemCard(
             totalSizeText = formatBytes(task.totalBytes),
             segments = task.segmentCount
         )
+
+        if (task.status == DownloadState.FAILED && !task.errorMessage.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = task.errorMessage,
+                fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace,
+                color = Color(0xFFEF4444),
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
@@ -742,4 +808,112 @@ private fun formatBytes(bytes: Long): String {
         kb >= 1.0 -> String.format("%.0f KB", kb)
         else -> "$bytes B"
     }
+}
+
+private fun downloadButtonLabel(metadata: DownloadMetadata, selectedSlides: List<Int>): String {
+    if (metadata.slides.size <= 1) return "START MULTI-SEGMENT DOWNLOAD"
+    val count = if (selectedSlides.isEmpty()) metadata.slides.size else selectedSlides.size
+    return if (selectedSlides.isEmpty()) "DOWNLOAD ALL ($count)" else "DOWNLOAD $count SELECTED"
+}
+
+@Composable
+fun SlideSelector(
+    slides: List<MediaSlide>,
+    selectedSlides: List<Int>,
+    onToggleSlide: (Int) -> Unit
+) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(slides.indices.toList(), key = { it }) { index ->
+                val slide = slides[index]
+                val selected = selectedSlides.isEmpty() || index in selectedSlides
+                val previewUrl = slide.thumbnail.ifBlank { slide.url }
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(DeepGraySurface)
+                        .border(
+                            width = 2.dp,
+                            color = if (selected) AccentBlue else BorderGray,
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                        .clickable { onToggleSlide(index) },
+                    contentAlignment = Alignment.BottomStart
+                ) {
+                    if (previewUrl.isNotEmpty()) {
+                        AsyncImage(
+                            model = previewUrl,
+                            contentDescription = "Slide ${index + 1}",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.matchParentSize()
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(topEnd = 6.dp))
+                            .background(PitchBlack.copy(alpha = 0.7f))
+                            .padding(horizontal = 5.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "${index + 1}",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (selected) AccentBlue else PrimaryText,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+@Composable
+fun SlideSelectorDialog(
+    slides: List<MediaSlide>,
+    selectedSlides: List<Int>,
+    onToggleSlide: (Int) -> Unit,
+    onSelectAllSlides: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "PILIH SLIDE (${slides.size})",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace
+            )
+        },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = if (selectedSlides.isEmpty()) "SEMUA TERPILIH" else "${selectedSlides.size} TERPILIH",
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                        color = SecondaryText
+                    )
+                    TextButton(onClick = onSelectAllSlides) {
+                        Text("PILIH SEMUA")
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                SlideSelector(
+                    slides = slides,
+                    selectedSlides = selectedSlides,
+                    onToggleSlide = onToggleSlide
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("SELESAI")
+            }
+        }
+    )
 }

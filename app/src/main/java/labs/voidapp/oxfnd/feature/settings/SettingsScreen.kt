@@ -19,10 +19,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -41,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import labs.voidapp.oxfnd.core.designsystem.components.VoidButton
 import labs.voidapp.oxfnd.core.designsystem.components.VoidCard
-import labs.voidapp.oxfnd.core.designsystem.components.VoidOutlinedButton
 import labs.voidapp.oxfnd.core.designsystem.theme.AccentBlue
 import labs.voidapp.oxfnd.core.designsystem.theme.AccentGreen
 import labs.voidapp.oxfnd.core.designsystem.theme.BorderGray
@@ -56,7 +53,6 @@ import labs.voidapp.oxfnd.core.download.domain.model.DownloadSettings
 fun SettingsScreen(
     state: SettingsUiState,
     onUpdateSettings: (DownloadSettings) -> Unit,
-    onCheckEngineUpdate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
@@ -86,7 +82,7 @@ fun SettingsScreen(
             )
         }
 
-        // Engine Status & Dynamic Update Card
+        // Engine Status Card
         VoidCard(testTag = "engine_status_card") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -128,23 +124,6 @@ fun SettingsScreen(
                         )
                     }
                 }
-
-                VoidOutlinedButton(
-                    text = if (state.isUpdatingEngine) "Checking..." else "UPDATE",
-                    onClick = onCheckEngineUpdate,
-                    enabled = !state.isUpdatingEngine,
-                    testTag = "update_engine_button"
-                )
-            }
-
-            if (state.updateStatusMessage != null) {
-                Text(
-                    text = state.updateStatusMessage,
-                    fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = SecondaryText,
-                    modifier = Modifier.padding(top = 10.dp)
-                )
             }
         }
 

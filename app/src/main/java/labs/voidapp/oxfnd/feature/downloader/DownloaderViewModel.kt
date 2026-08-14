@@ -2,6 +2,7 @@ package labs.voidapp.oxfnd.feature.downloader
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import labs.voidapp.oxfnd.core.download.domain.model.DownloadState
 import labs.voidapp.oxfnd.core.download.domain.model.DownloadTask
 import labs.voidapp.oxfnd.core.download.domain.usecase.AddDownloadUseCase
 import labs.voidapp.oxfnd.core.download.domain.usecase.CancelDownloadUseCase
@@ -11,6 +12,7 @@ import labs.voidapp.oxfnd.core.download.domain.usecase.PauseDownloadUseCase
 import labs.voidapp.oxfnd.core.download.domain.usecase.ResumeDownloadUseCase
 import labs.voidapp.oxfnd.core.download.domain.usecase.RetryDownloadUseCase
 import labs.voidapp.oxfnd.core.download.domain.repository.DownloadRepository
+import labs.voidapp.oxfnd.core.download.manager.DownloadEvent
 import labs.voidapp.oxfnd.core.download.manager.DownloadManager
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,7 +45,26 @@ class DownloaderViewModel(
     init {
         viewModelScope.launch {
             getDownloadQueueUseCase().collect { tasks ->
-                _uiState.update { it.copy(activeTasks = tasks) }
+                _uiState.update {
+                    it.copy(activeTasks = tasks.filterNot { task ->
+                        task.status == DownloadState.COMPLETED
+                    })
+                }
+            }
+        }
+        viewModelScope.launch {
+            downloadManager.events.collect { event ->
+                when (event) {
+                    is DownloadEvent.Started -> {
+                        _effect.emit(DownloaderEffect.ShowToast("Download dimulai: ${event.fileName}"))
+                    }
+                    is DownloadEvent.Completed -> {
+                        _effect.emit(DownloaderEffect.ShowToast("Download selesai: ${event.fileName}"))
+                    }
+                    is DownloadEvent.Failed -> {
+                        _effect.emit(DownloaderEffect.ShowToast("Download gagal: ${event.fileName} — ${event.message}"))
+                    }
+                }
             }
         }
     }
@@ -82,6 +103,22 @@ class DownloaderViewModel(
             is DownloaderIntent.SetSpeedLimit -> {
                 _uiState.update { it.copy(speedLimitKbps = intent.limitKbps) }
                 downloadManager.setSpeedLimitKbps(intent.limitKbps)
+            }
+            is DownloaderIntent.ToggleSlide -> {
+                val media = uiState.value.mediaInfo
+                val all = media?.slides?.indices?.toList() ?: emptyList()
+                val current = uiState.value.selectedSlides
+                val newSel = if (current.isEmpty()) {
+                    all - intent.index
+                } else if (intent.index in current) {
+                    current - intent.index
+                } else {
+                    current + intent.index
+                }
+                _uiState.update { it.copy(selectedSlides = newSel) }
+            }
+            DownloaderIntent.SelectAllSlides -> {
+                _uiState.update { it.copy(selectedSlides = emptyList()) }
             }
             is DownloaderIntent.SelectCategoryFilter -> {
                 _uiState.update { it.copy(selectedCategoryFilter = intent.category) }
@@ -201,7 +238,8 @@ class DownloaderViewModel(
                     it.copy(
                         isAnalyzing = false,
                         mediaInfo = metadata,
-                        selectedQuality = metadata.resolution
+                        selectedQuality = metadata.resolution,
+                        selectedSlides = emptyList()
                     )
                 }
             }.onFailure { err ->
@@ -242,7 +280,7 @@ class DownloaderViewModel(
 
             val task = repository.getDownloadById(taskId).first()
             if (task != null) {
-                downloadManager.startDownload(task)
+                downloadManager.startDownload(task, uiState.value.selectedSlides)
             }
         }
     }

@@ -12,9 +12,10 @@ class AppModule(private val context: Context) {
     val engineModule by lazy { EngineModule(context) }
     val downloadModule by lazy {
         DownloadModule(
+            context = context,
             downloadDao = databaseModule.downloadDao,
             engineBridge = engineModule.nativeEngineBridge,
-            ytDlpManager = engineModule.ytDlpManager,
+            mediaEngine = engineModule.mediaEngine,
             httpClient = networkModule.downloadHttpClient
         )
     }
@@ -46,8 +47,7 @@ class AppModule(private val context: Context) {
     val settingsViewModel by lazy {
         SettingsViewModel(
             repository = downloadModule.repository,
-            engineBridge = engineModule.nativeEngineBridge,
-            updaterManager = engineModule.engineUpdaterManager
+            engineBridge = engineModule.nativeEngineBridge
         )
     }
 }

@@ -27,8 +27,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Refresh
@@ -97,14 +97,14 @@ fun BrowserScreen(
                     onClick = { if (webView.canGoBack()) webView.goBack() },
                     testTag = "browser_back"
                 ) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = PrimaryText, modifier = Modifier.size(18.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = PrimaryText, modifier = Modifier.size(18.dp))
                 }
 
                 VoidIconButton(
                     onClick = { if (webView.canGoForward()) webView.goForward() },
                     testTag = "browser_forward"
                 ) {
-                    Icon(Icons.Default.ArrowForward, contentDescription = "Forward", tint = PrimaryText, modifier = Modifier.size(18.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Forward", tint = PrimaryText, modifier = Modifier.size(18.dp))
                 }
 
                 VoidIconButton(

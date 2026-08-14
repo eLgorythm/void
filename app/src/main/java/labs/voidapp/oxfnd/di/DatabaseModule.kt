@@ -12,7 +12,7 @@ class DatabaseModule(private val context: Context) {
             DownloadDatabase::class.java,
             "void_downloads.db"
         )
-        .fallbackToDestructiveMigration()
+        .fallbackToDestructiveMigration(dropAllTables = true)
         .build()
     }
 

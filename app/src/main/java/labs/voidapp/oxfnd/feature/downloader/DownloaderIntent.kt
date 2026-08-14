@@ -16,6 +16,8 @@ sealed interface DownloaderIntent {
     data class RemoveDownload(val taskId: String) : DownloaderIntent
     data class ChangeQuality(val quality: String) : DownloaderIntent
     data class ChangeFormat(val format: String) : DownloaderIntent
+    data class ToggleSlide(val index: Int) : DownloaderIntent
+    object SelectAllSlides : DownloaderIntent
     data class SetSpeedLimit(val limitKbps: Long) : DownloaderIntent
     data class SelectCategoryFilter(val category: DownloadCategory) : DownloaderIntent
     data class ToggleWifiOnly(val enabled: Boolean) : DownloaderIntent

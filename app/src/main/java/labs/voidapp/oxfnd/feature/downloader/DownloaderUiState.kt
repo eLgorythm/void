@@ -12,6 +12,7 @@ data class DownloaderUiState(
     val mediaInfo: DownloadMetadata? = null,
     val selectedQuality: String = "1080p",
     val selectedFormat: String = "mp4",
+    val selectedSlides: List<Int> = emptyList(),
     val speedLimitKbps: Long = 0,
     val selectedCategoryFilter: DownloadCategory = DownloadCategory.ALL,
     val wifiOnlyActive: Boolean = false,
